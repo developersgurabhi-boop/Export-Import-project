@@ -8,7 +8,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().startsWith('postgres', 'DATABASE_URL must be a PostgreSQL URL'),
 
   JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
-  JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
+  JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().min(60).max(172800).default(172800),
 
   CORS_ORIGINS: z.string().default(''),
 });
