@@ -9,7 +9,7 @@ describe('parseEnv', () => {
   it('applies defaults for optional values', () => {
     const env = parseEnv({ ...valid });
     expect(env.PORT).toBe(3001);
-    expect(env.JWT_ACCESS_TTL_SECONDS).toBe(900);
+    expect(env.JWT_ACCESS_TTL_SECONDS).toBe(172800);
     expect(env.NODE_ENV).toBe('development');
   });
 
