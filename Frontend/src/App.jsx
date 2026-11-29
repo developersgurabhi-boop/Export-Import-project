@@ -6,6 +6,7 @@ import { useState } from "react";
 import LR from "./components/LR";
 import Bill from "./components/Bill";
 import Challan from "./components/Challan";
+import { Toaster } from "./components/ui/sonner";
 
 function App() {
   const [user, setUser] = useState({});
@@ -14,6 +15,7 @@ function App() {
   return (
     <>
       <BrowserRouter>
+        <Toaster position="top-right" richColors />
         <Routes>
 
           {/* Public routes */}
