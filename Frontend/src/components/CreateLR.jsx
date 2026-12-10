@@ -59,7 +59,7 @@ const Section = ({ title, description, children }) => (
     </section>
 );
 
-const CreateLR = ({ onBack }) => {
+const CreateLR = ({ onBack, onCreated }) => {
 
     // Submit LR
 
@@ -78,22 +78,26 @@ const CreateLR = ({ onBack }) => {
         console.log("LR Payload:", payload);
 
         try {
-            const response = await fetch("http://localhost:8080/api/lr", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify(payload),
+            // const response = await fetch("http://localhost:8080/api/lr", {
+            //     method: "POST",
+            //     headers: {
+            //         "Content-Type": "application/json",
+            //     },
+            //     body: JSON.stringify(payload),
+            // });
+
+            // if (!response.ok) {
+            //     const errorMessage = await response.text();
+            //     throw new Error(errorMessage || "Failed to create LR");
+            // }
+
+            // const result = await response.json().catch(() => null);
+
+            // console.log("LR Created:", result);
+            // Pass the saved record back to LR.jsx
+            onCreated({
+                ...payload,
             });
-
-            if (!response.ok) {
-                const errorMessage = await response.text();
-                throw new Error(errorMessage || "Failed to create LR");
-            }
-
-            const result = await response.json().catch(() => null);
-
-            console.log("LR Created:", result);
 
             toast.success("LR created successfully!", {
                 description: "Your LR has been saved.",

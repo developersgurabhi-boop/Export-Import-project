@@ -3,7 +3,7 @@ import Login from "./components/Login";
 import Home from "./components/Home";
 import MainLayout from "./components/MainLayout";
 import { useState } from "react";
-import LR from "./components/LR";
+import LR from "./components/LR/LR";
 import Bill from "./components/Bill";
 import Challan from "./components/Challan";
 import { Toaster } from "./components/ui/sonner";
