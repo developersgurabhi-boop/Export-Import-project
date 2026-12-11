@@ -2,7 +2,6 @@
 import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { Eye, EyeOff, Package2 } from "lucide-react"
-
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -13,6 +12,7 @@ import {
     CardHeader,
     CardTitle,
 } from "@/components/ui/card"
+import { toast } from "sonner";
 
 const Login = ({ setUser }) => {
     const [showPassword, setShowPassword] = useState(false)
@@ -21,21 +21,32 @@ const Login = ({ setUser }) => {
 
     const navigate = useNavigate()
 
-    const handleSubmitLogin = (e) => {
+    const handleSubmitLogin = async (e) => {
         e.preventDefault()
         console.log("Email:", userEmail);
         console.log("Password:", userPassword);
         // Api call check if the user is correct 
-        const hel = true;
-        if (true === hel) {
-            setUser({
+        const response = await fetch("https://your-api.com/login", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
                 email: userEmail,
-                userPassword: userPassword
-            })
-            navigate("/")
+                password: userPassword,
+            }),
+        });
+        const data = await response.json();
+        if (response.ok) {
+            setUser({ email: userEmail });
+            setUserPassword("");
+            navigate("/");
+        }
+        //if wrong user please enter correct email or password
+        else {
+            toast.error(data.message || "Invalid email or password");
         }
 
-        //if wrong user please enter correct email or password
 
     }
 
@@ -132,7 +143,7 @@ const Login = ({ setUser }) => {
                         </div>
 
                         {/* Login Button */}
-                        <Button type="submit" className="w-full" onClick={handleSubmitLogin}>
+                        <Button type="submit" className="w-full">
                             Login
                         </Button>
 

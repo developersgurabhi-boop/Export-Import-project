@@ -15,7 +15,7 @@ function App() {
   return (
     <>
       <BrowserRouter>
-        <Toaster position="top-right" richColors />
+        <Toaster position="top-center" richColors />
         <Routes>
 
           {/* Public routes */}
