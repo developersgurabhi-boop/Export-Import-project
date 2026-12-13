@@ -1,10 +1,10 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { Authenticated, Public } from '../../../platform/authorization/decorators';
-import { CurrentAuth } from '../../../platform/authorization/current-auth.decorator';
+import { Authenticated, CurrentAuth, Public } from '../../../platform/authorization/decorators';
 import type { AuthContext } from '../../../platform/authorization/auth-context';
 import { ZodValidationPipe } from '../../../platform/validation/zod-validation.pipe';
+import type { LoginInput } from '../application/identity.inputs';
 import { AuthService } from '../application/auth.service';
-import { loginSchema, type LoginInput } from '../dto/identity.schemas';
+import { loginSchema } from './identity.schemas';
 
 @Controller('auth')
 export class AuthController {

@@ -1,51 +1,25 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import type { AuthContext } from '../../../platform/authorization/auth-context';
 import { PermissionResolver } from '../../../platform/authorization/permission-resolver.service';
 import { PolicyService } from '../../../platform/authorization/policy.service';
 import { AppError } from '../../../platform/errors/app-error';
-import { PrismaService } from '../../../platform/prisma/prisma.service';
-import type { AssignmentInput, CreateUserInput, ListUsersQuery, UpdateUserInput } from '../dto/identity.schemas';
 import { PasswordService } from '../infra/password.service';
-
-const userSelect = {
-  id: true,
-  email: true,
-  fullName: true,
-  phone: true,
-  status: true,
-  version: true,
-  createdAt: true,
-  updatedAt: true,
-  branchRoles: {
-    select: {
-      branchId: true,
-      role: { select: { code: true } },
-    },
-  },
-} satisfies Prisma.AppUserSelect;
-
-type UserRow = Prisma.AppUserGetPayload<{ select: typeof userSelect }>;
+import { RoleRepository } from '../infra/role.repository';
+import { type UserRow, UserRepository } from '../infra/user.repository';
+import type { AssignmentInput, CreateUserInput, ListUsersQuery, UpdateUserInput } from './identity.inputs';
 
 @Injectable()
 export class UsersService {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly users: UserRepository,
+    private readonly roles: RoleRepository,
     private readonly password: PasswordService,
     private readonly policy: PolicyService,
     private readonly resolver: PermissionResolver,
   ) {}
 
   async list(auth: AuthContext, query: ListUsersQuery) {
-    const rows = await this.prisma.appUser.findMany({
-      where: {
-        organizationId: auth.orgId,
-        ...(query.cursor ? { id: { gt: query.cursor } } : {}),
-      },
-      orderBy: { id: 'asc' },
-      take: query.limit + 1,
-      select: userSelect,
-    });
+    const rows = await this.users.listPage(auth.orgId, query.cursor, query.limit + 1);
 
     const hasMore = rows.length > query.limit;
     const items = rows.slice(0, query.limit).map(toUserView);
@@ -56,10 +30,7 @@ export class UsersService {
   }
 
   async get(auth: AuthContext, id: string) {
-    const row = await this.prisma.appUser.findFirst({
-      where: { id, organizationId: auth.orgId },
-      select: userSelect,
-    });
+    const row = await this.users.findInOrg(auth.orgId, id);
     if (!row) throw new AppError(404, 'NOT_FOUND', 'User not found');
     return toUserView(row);
   }
@@ -68,37 +39,22 @@ export class UsersService {
     const assignments = await this.resolveAssignments(auth, input.assignments);
     const passwordHash = await this.password.hash(input.password);
 
-    const created = await this.prisma.$transaction(async (tx) => {
-      const user = await tx.appUser.create({
-        data: {
-          organizationId: auth.orgId,
-          email: input.email,
-          fullName: input.fullName,
-          phone: input.phone ?? null,
-          passwordHash,
-        },
-        select: { id: true },
-      });
-      await tx.userBranchRole.createMany({
-        data: assignments.map((a) => ({
-          organizationId: auth.orgId,
-          userId: user.id,
-          branchId: a.branchId,
-          roleId: a.roleId,
-        })),
-        skipDuplicates: true,
-      });
-      return user;
-    });
+    const id = await this.users.createWithAssignments(
+      auth.orgId,
+      {
+        email: input.email,
+        fullName: input.fullName,
+        phone: input.phone ?? null,
+        passwordHash,
+      },
+      assignments,
+    );
 
-    return this.get(auth, created.id);
+    return this.get(auth, id);
   }
 
   async update(auth: AuthContext, id: string, input: UpdateUserInput) {
-    const existing = await this.prisma.appUser.findFirst({
-      where: { id, organizationId: auth.orgId },
-      select: { id: true, version: true },
-    });
+    const existing = await this.users.findVersion(auth.orgId, id);
     if (!existing) throw new AppError(404, 'NOT_FOUND', 'User not found');
     if (existing.version !== input.version) {
       throw new AppError(409, 'CONCURRENT_MODIFICATION', 'User was modified by someone else', {
@@ -111,38 +67,18 @@ export class UsersService {
       });
     }
 
-    const assignments = input.assignments
-      ? await this.resolveAssignments(auth, input.assignments)
-      : null;
+    const assignments = input.assignments ? await this.resolveAssignments(auth, input.assignments) : null;
 
-    const data: Prisma.AppUserUpdateManyMutationInput = {
-      version: { increment: 1 },
-    };
-    if (input.fullName !== undefined) data.fullName = input.fullName;
-    if (input.phone !== undefined) data.phone = input.phone;
-    if (input.status !== undefined) data.status = input.status;
-
-    await this.prisma.$transaction(async (tx) => {
-      const result = await tx.appUser.updateMany({
-        where: { id, organizationId: auth.orgId, version: input.version },
-        data,
-      });
-      if (result.count === 0) {
-        throw new AppError(409, 'CONCURRENT_MODIFICATION', 'User was modified by someone else');
-      }
-      if (assignments) {
-        await tx.userBranchRole.deleteMany({ where: { userId: id } });
-        await tx.userBranchRole.createMany({
-          data: assignments.map((a) => ({
-            organizationId: auth.orgId,
-            userId: id,
-            branchId: a.branchId,
-            roleId: a.roleId,
-          })),
-          skipDuplicates: true,
-        });
-      }
-    });
+    const applied = await this.users.updateIfVersion(
+      auth.orgId,
+      id,
+      input.version,
+      { fullName: input.fullName, phone: input.phone, status: input.status },
+      assignments,
+    );
+    if (!applied) {
+      throw new AppError(409, 'CONCURRENT_MODIFICATION', 'User was modified by someone else');
+    }
 
     // Permissions may have changed; do not wait for the cache TTL.
     this.resolver.invalidate(id, auth.orgId);
@@ -162,14 +98,8 @@ export class UsersService {
     branchIds.forEach((branchId) => this.policy.assertBranchAccess(auth, branchId));
 
     const [branches, roles] = await Promise.all([
-      this.prisma.branch.findMany({
-        where: { organizationId: auth.orgId, id: { in: branchIds } },
-        select: { id: true },
-      }),
-      this.prisma.role.findMany({
-        where: { organizationId: auth.orgId, code: { in: roleCodes } },
-        select: { id: true, code: true },
-      }),
+      this.roles.findBranchIdsInOrg(auth.orgId, branchIds),
+      this.roles.findRolesByCodes(auth.orgId, roleCodes),
     ]);
 
     if (branches.length !== branchIds.length) {

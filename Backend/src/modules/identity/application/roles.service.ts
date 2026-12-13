@@ -1,23 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import type { AuthContext } from '../../../platform/authorization/auth-context';
-import { PrismaService } from '../../../platform/prisma/prisma.service';
+import { RoleRepository } from '../infra/role.repository';
 
 @Injectable()
 export class RolesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly roles: RoleRepository) {}
 
   async listRoles(auth: AuthContext) {
-    const roles = await this.prisma.role.findMany({
-      where: { organizationId: auth.orgId },
-      orderBy: { code: 'asc' },
-      select: {
-        id: true,
-        code: true,
-        name: true,
-        isHeadOffice: true,
-        permissions: { select: { permissionCode: true }, orderBy: { permissionCode: 'asc' } },
-      },
-    });
+    const roles = await this.roles.listWithPermissions(auth.orgId);
     return roles.map((role) => ({
       id: role.id,
       code: role.code,
@@ -28,9 +18,6 @@ export class RolesService {
   }
 
   listPermissions() {
-    return this.prisma.permission.findMany({
-      orderBy: { code: 'asc' },
-      select: { code: true, description: true },
-    });
+    return this.roles.listPermissionCatalogue();
   }
 }

@@ -6,7 +6,7 @@
 import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import * as argon2 from 'argon2';
-import { PERMISSION_CODES, describePermission } from '../src/platform/authorization/permissions';
+import { PERMISSION_CODES, describePermission } from '../src/shared/permissions';
 import { SYSTEM_ROLES } from '../src/modules/identity/domain/system-roles';
 
 const prisma = new PrismaClient();

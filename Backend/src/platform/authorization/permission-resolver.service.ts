@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import type { PermissionCode } from './permissions';
+import type { PermissionCode } from '../../shared/permissions';
 
 export interface ResolvedAccess {
   permissions: ReadonlySet<PermissionCode>;

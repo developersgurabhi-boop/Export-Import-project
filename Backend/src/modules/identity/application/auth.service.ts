@@ -1,13 +1,13 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { randomUUID } from 'node:crypto';
+import type { AuthContext } from '../../../platform/authorization/auth-context';
 import { APP_ENV } from '../../../platform/config/config.module';
 import type { Env } from '../../../platform/config/env';
 import { AppError } from '../../../platform/errors/app-error';
-import type { AuthContext } from '../../../platform/authorization/auth-context';
-import { PrismaService } from '../../../platform/prisma/prisma.service';
 import { PasswordService } from '../infra/password.service';
-import type { LoginInput } from '../dto/identity.schemas';
+import { UserRepository } from '../infra/user.repository';
+import type { LoginInput } from './identity.inputs';
 
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCK_DURATION_MS = 15 * 60 * 1000;
@@ -24,26 +24,14 @@ export class AuthService {
   private readonly logger = new Logger(AuthService.name);
 
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly users: UserRepository,
     private readonly password: PasswordService,
     private readonly jwt: JwtService,
     @Inject(APP_ENV) private readonly env: Env,
   ) {}
 
   async login(input: LoginInput): Promise<LoginResult> {
-    const user = await this.prisma.appUser.findFirst({
-      where: { email: input.email },
-      select: {
-        id: true,
-        organizationId: true,
-        email: true,
-        fullName: true,
-        passwordHash: true,
-        status: true,
-        failedAttempts: true,
-        lockedUntil: true,
-      },
-    });
+    const user = await this.users.findForLogin(input.email);
 
     // Same error for every failure mode: no account enumeration.
     if (!user) {
@@ -62,10 +50,7 @@ export class AuthService {
       throw invalidCredentials();
     }
 
-    await this.prisma.appUser.update({
-      where: { id: user.id },
-      data: { failedAttempts: 0, lockedUntil: null, lastLoginAt: new Date() },
-    });
+    await this.users.recordLoginSuccess(user.id);
 
     const accessToken = await this.jwt.signAsync({
       sub: user.id,
@@ -84,10 +69,7 @@ export class AuthService {
   }
 
   async me(auth: AuthContext) {
-    const user = await this.prisma.appUser.findFirst({
-      where: { id: auth.userId, organizationId: auth.orgId },
-      select: { id: true, email: true, fullName: true, phone: true },
-    });
+    const user = await this.users.findBasicInOrg(auth.orgId, auth.userId);
     if (!user) {
       throw new AppError(401, 'UNAUTHENTICATED', 'User no longer exists');
     }
@@ -102,16 +84,9 @@ export class AuthService {
   }
 
   private async recordFailedAttempt(userId: string): Promise<void> {
-    const updated = await this.prisma.appUser.update({
-      where: { id: userId },
-      data: { failedAttempts: { increment: 1 } },
-      select: { failedAttempts: true },
-    });
-    if (updated.failedAttempts >= MAX_FAILED_ATTEMPTS) {
-      await this.prisma.appUser.update({
-        where: { id: userId },
-        data: { failedAttempts: 0, lockedUntil: new Date(Date.now() + LOCK_DURATION_MS) },
-      });
+    const failed = await this.users.incrementFailedAttempts(userId);
+    if (failed >= MAX_FAILED_ATTEMPTS) {
+      await this.users.lockUntil(userId, new Date(Date.now() + LOCK_DURATION_MS));
     }
   }
 }

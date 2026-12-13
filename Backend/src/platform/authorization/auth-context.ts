@@ -1,5 +1,5 @@
 import type { Request } from 'express';
-import type { PermissionCode } from './permissions';
+import type { PermissionCode } from '../../shared/permissions';
 
 /** Per-request identity and access, built by JwtAuthGuard. Replaces ad-hoc req.user. */
 export interface AuthContext {

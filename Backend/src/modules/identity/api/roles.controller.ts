@@ -1,6 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
-import { RequirePermission } from '../../../platform/authorization/decorators';
-import { CurrentAuth } from '../../../platform/authorization/current-auth.decorator';
+import { CurrentAuth, RequirePermission } from '../../../platform/authorization/decorators';
 import type { AuthContext } from '../../../platform/authorization/auth-context';
 import { RolesService } from '../application/roles.service';
 

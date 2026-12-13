@@ -3,7 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { AppError } from '../errors/app-error';
 import type { AuthedRequest } from './auth-context';
 import { AUTHENTICATED_KEY, PERMISSIONS_KEY, PUBLIC_KEY } from './decorators';
-import { MFA_REQUIRED_PERMISSIONS, type PermissionCode } from './permissions';
+import { MFA_REQUIRED_PERMISSIONS, type PermissionCode } from '../../shared/permissions';
 
 /**
  * Global guard, runs after JwtAuthGuard. Deny by default: a route must declare

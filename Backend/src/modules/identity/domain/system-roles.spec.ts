@@ -1,4 +1,4 @@
-import { PERMISSION_CODES, MFA_REQUIRED_PERMISSIONS } from '../../../platform/authorization/permissions';
+import { PERMISSION_CODES, MFA_REQUIRED_PERMISSIONS } from '../../../shared/permissions';
 import { SYSTEM_ROLES } from './system-roles';
 
 describe('system roles', () => {

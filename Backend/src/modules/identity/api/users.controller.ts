@@ -1,18 +1,10 @@
 import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { RequirePermission } from '../../../platform/authorization/decorators';
-import { CurrentAuth } from '../../../platform/authorization/current-auth.decorator';
+import { CurrentAuth, RequirePermission } from '../../../platform/authorization/decorators';
 import type { AuthContext } from '../../../platform/authorization/auth-context';
 import { ZodValidationPipe } from '../../../platform/validation/zod-validation.pipe';
+import type { CreateUserInput, ListUsersQuery, UpdateUserInput } from '../application/identity.inputs';
 import { UsersService } from '../application/users.service';
-import {
-  createUserSchema,
-  idParamSchema,
-  listUsersQuerySchema,
-  updateUserSchema,
-  type CreateUserInput,
-  type ListUsersQuery,
-  type UpdateUserInput,
-} from '../dto/identity.schemas';
+import { createUserSchema, idParamSchema, listUsersQuerySchema, updateUserSchema } from './identity.schemas';
 
 @Controller('users')
 export class UsersController {

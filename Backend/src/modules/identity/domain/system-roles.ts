@@ -1,4 +1,4 @@
-import { PERMISSION_CODES, type PermissionCode } from '../../../platform/authorization/permissions';
+import { PERMISSION_CODES, type PermissionCode } from '../../../shared/permissions';
 
 export interface SystemRoleDefinition {
   code: string;

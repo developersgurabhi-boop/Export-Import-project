@@ -3,7 +3,7 @@ import { Reflector } from '@nestjs/core';
 import type { AuthContext, AuthedRequest } from './auth-context';
 import { Authenticated, Public, RequirePermission } from './decorators';
 import { PermissionsGuard } from './permissions.guard';
-import type { PermissionCode } from './permissions';
+import type { PermissionCode } from '../../shared/permissions';
 
 class SampleController {
   @RequirePermission('lr:create')
