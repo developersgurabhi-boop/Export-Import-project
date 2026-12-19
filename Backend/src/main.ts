@@ -4,10 +4,12 @@ import { NestFactory } from '@nestjs/core';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { parseEnv } from './platform/config/env';
+import { NestExpressApplication } from '@nestjs/platform-express';
 
 async function bootstrap(): Promise<void> {
   const env = parseEnv(process.env);
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
+  app.set('trust proxy', 1);
 
   app.setGlobalPrefix('api/v1');
   app.use(helmet());
@@ -18,7 +20,7 @@ async function bootstrap(): Promise<void> {
   });
   app.enableShutdownHooks();
 
-  await app.listen(env.PORT);
+  await app.listen(env.PORT, '0.0.0.0');
   Logger.log(`TMS API listening on port ${env.PORT} (role=${env.APP_ROLE})`, 'Bootstrap');
 }
 
