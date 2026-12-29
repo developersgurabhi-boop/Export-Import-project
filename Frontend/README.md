@@ -1,16 +1,39 @@
-# React + Vite
+# Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 + Vite, Tailwind CSS 4 and shadcn/ui (Base UI).
 
-Currently, two official plugins are available:
+## Getting started
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm install
+npm run dev
+```
 
-## React Compiler
+In development, `/api` requests are proxied to `https://api.singhroadlinks.com`. To use a local backend, copy `.env.example` to `.env.local` and set `API_PROXY_TARGET`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+In production the browser calls the API directly, so the backend must list the site's origin in `CORS_ORIGINS`.
 
-## Expanding the ESLint configuration
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the dev server |
+| `npm run lint` | Run ESLint |
+| `npm run build` | Build for production into `dist/` |
+| `npm run preview` | Serve the production build locally |
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Structure
+
+```text
+src/
+  app/          App shell: providers and routes
+  components/
+    common/     Shared form building blocks
+    layout/     Navbar and page layout
+    ui/         shadcn/ui primitives
+  config/       Environment configuration
+  features/     One folder per business area (auth, lr, bill, challan, home)
+  lib/          API client, token storage, utilities
+```
+
+- Keep code used by one feature inside that feature's folder.
+- Call the backend through `lib/api-client.js`, never `fetch` directly.
+- Base UI has no `asChild`: use the `render` prop, or `buttonVariants()` on a `Link`.

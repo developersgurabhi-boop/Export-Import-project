@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import {
     ChevronDown,
@@ -12,19 +11,31 @@ import {
     FileText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+    BRANCH_OPTIONS,
+    CARRIER_OPTIONS,
+    CONSIGNEE_OPTIONS,
+    LOCATION_OPTIONS,
+    getOptionLabel,
+} from "./lr-options";
+
+const formatDate = (value) => {
+    if (!value) return "N/A";
+
+    return new Date(value).toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+    });
+};
 
 const LRRecordCard = ({ record, onCheckStatus, onHelp }) => {
     const [expanded, setExpanded] = useState(false);
 
-    const formatDate = (value) => {
-        if (!value) return "N/A";
-
-        return new Date(value).toLocaleDateString("en-IN", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-        });
-    };
+    const branchName = getOptionLabel(BRANCH_OPTIONS, record.branchId);
+    const consigneeName = getOptionLabel(CONSIGNEE_OPTIONS, record.consigneeId);
+    const pickupLocation = getOptionLabel(LOCATION_OPTIONS, record.pickupLocation);
+    const dropLocation = getOptionLabel(LOCATION_OPTIONS, record.dropLocation);
 
     return (
         <div className="group mb-3 rounded-xl border border-gray-200 bg-white p-3 transition-all duration-200 hover:border-gray-300 hover:shadow-md sm:p-4">
@@ -34,11 +45,12 @@ const LRRecordCard = ({ record, onCheckStatus, onHelp }) => {
                 <div className="flex min-w-0 items-center gap-2">
                     <input
                         type="checkbox"
+                        aria-label="Select LR"
                         className="h-4 w-4 cursor-pointer accent-blue-600"
                     />
 
                     <span className="truncate text-sm font-semibold text-gray-700">
-                        {record.branchName || "Sales Demo"}
+                        {branchName || "Branch N/A"}
                     </span>
                 </div>
 
@@ -98,7 +110,7 @@ const LRRecordCard = ({ record, onCheckStatus, onHelp }) => {
                     <div className="flex items-center justify-end gap-1.5">
                         <MapPin size={15} className="shrink-0 text-gray-500" />
                         <span className="truncate text-sm font-semibold text-gray-800">
-                            {record.dropLocation || "Drop Location"}
+                            {dropLocation || "Drop Location"}
                         </span>
                     </div>
                 </div>
@@ -108,7 +120,7 @@ const LRRecordCard = ({ record, onCheckStatus, onHelp }) => {
             <div className="mt-1 grid grid-cols-2 gap-3">
                 <div>
                     <p className="truncate text-xs text-gray-500">
-                        {record.pickupLocation || "Pickup Location"}
+                        {pickupLocation || "Pickup Location"}
                     </p>
                     <p className="mt-0.5 text-xs text-gray-500">
                         {formatDate(record.pickupDateTime)}
@@ -126,6 +138,7 @@ const LRRecordCard = ({ record, onCheckStatus, onHelp }) => {
             <div className="mt-3 flex items-center justify-between border-t border-gray-100 pt-3">
                 <button
                     type="button"
+                    aria-expanded={expanded}
                     onClick={() => setExpanded(!expanded)}
                     className="flex min-w-0 items-center gap-2 text-left"
                 >
@@ -133,7 +146,7 @@ const LRRecordCard = ({ record, onCheckStatus, onHelp }) => {
 
                     <span className="truncate text-sm font-semibold text-gray-800">
                         LR: {record.lrNumber || "Pending"}
-                        {record.consigneeName && ` | ${record.consigneeName}`}
+                        {consigneeName && ` | ${consigneeName}`}
                     </span>
 
                     <ChevronDown
@@ -164,7 +177,7 @@ const LRRecordCard = ({ record, onCheckStatus, onHelp }) => {
                     <Detail
                         icon={<Truck size={14} />}
                         label="Carrier"
-                        value={record.carrier}
+                        value={getOptionLabel(CARRIER_OPTIONS, record.carrier)}
                     />
 
                     <Detail
@@ -196,7 +209,7 @@ const Detail = ({ icon, label, value }) => (
         <div className="min-w-0">
             <p className="text-[11px] text-gray-500">{label}</p>
             <p className="break-words text-xs font-medium text-gray-800">
-                {value || "N/A"}
+                {value === 0 ? 0 : value || "N/A"}
             </p>
         </div>
     </div>

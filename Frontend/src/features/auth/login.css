@@ -1,0 +1,69 @@
+.login-page {
+    --login-blue: #2340e0;
+    --login-blue-deep: #1a30b4;
+    --login-ink: #0d1238;
+    --login-ink-soft: #565b7a;
+    --login-line: #868ba8;
+    --login-error: #c0182b;
+
+    display: grid;
+    grid-template-rows: clamp(11rem, 30svh, 24rem) 1fr;
+    min-height: 100dvh;
+    background: #fff;
+    color: var(--login-ink);
+    color-scheme: light;
+}
+
+.login-scene {
+    position: relative;
+    overflow: hidden;
+    background: var(--login-blue);
+}
+
+.login-panel {
+    padding: 2rem max(1.5rem, env(safe-area-inset-left)) 2.5rem max(1.5rem, env(safe-area-inset-right));
+}
+
+.login-title {
+    font-size: clamp(2rem, 1.2rem + 3.4vw, 2.75rem);
+    font-weight: 600;
+    line-height: 1.02;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+}
+
+/* Side by side on desktops, landscape tablets and phones held sideways. */
+@media (min-width: 40rem) and (orientation: landscape) {
+    .login-page {
+        grid-template-rows: none;
+        grid-template-columns: minmax(22rem, 42%) minmax(0, 1fr);
+    }
+
+    .login-scene {
+        order: 1;
+        position: sticky;
+        top: 0;
+        height: 100dvh;
+    }
+
+    /* Starts from the top, so messages never move the fields above them. */
+    .login-panel {
+        padding-block: clamp(1.5rem, 13vh, 11rem) 2rem;
+    }
+
+    .login-title {
+        font-size: clamp(2rem, min(4.4vw, 8.4vh), 4.4rem);
+    }
+}
+
+.login-message {
+    animation: login-message-in 180ms ease-out;
+}
+
+@keyframes login-message-in {
+    from { opacity: 0; transform: translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .login-message { animation: none; }
+}

@@ -1,25 +1,26 @@
-
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import LRRecordCard from "./LRRecordCard";
-import CreateLR from "../CreateLR";
+import CreateLRForm from "./CreateLRForm";
 
-const LR = () => {
+const LRPage = () => {
     const [showForm, setShowForm] = useState(false);
     const [records, setRecords] = useState([]);
 
     const handleLRCreated = (newRecord) => {
-        setRecords((prev) => [newRecord, ...prev]);
+        setRecords((prev) => [
+            { ...newRecord, id: `local-${Date.now()}` },
+            ...prev,
+        ]);
         setShowForm(false);
     };
-
-    console.log('records', records);
 
     return (
         <div className="min-h-screen bg-gray-100 p-4 sm:p-6">
 
             {showForm ? (
-                <CreateLR
+                <CreateLRForm
                     onBack={() => setShowForm(false)}
                     onCreated={handleLRCreated}
                 />
@@ -41,15 +42,15 @@ const LR = () => {
 
                     {/* Records */}
                     {records.length > 0 ? (
-                        records.map((record, index) => (
+                        records.map((record) => (
                             <LRRecordCard
-                                key={record.id || index}
+                                key={record.id}
                                 record={record}
-                                onCheckStatus={(item) =>
-                                    console.log("Check status:", item)
+                                onCheckStatus={() =>
+                                    toast.info("Status tracking is not available yet.")
                                 }
-                                onHelp={(item) =>
-                                    console.log("Help:", item)
+                                onHelp={() =>
+                                    toast.info("Help is not available yet.")
                                 }
                             />
                         ))
@@ -64,4 +65,4 @@ const LR = () => {
     );
 };
 
-export default LR;
+export default LRPage;
