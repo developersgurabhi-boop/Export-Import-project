@@ -20,6 +20,8 @@ COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --chown=node:node package.json ./
 COPY --chown=node:node prisma ./prisma
+COPY --chown=node:node tsconfig.json ./
+COPY --chown=node:node src ./src
 COPY --chown=node:node scripts ./scripts
 USER node
 EXPOSE 3001
